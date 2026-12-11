@@ -1,2 +1,10 @@
 __pycache__/
 *.pyc
+
+# Local secrets and device dumps: never commit
+*.pk8
+*.pem
+*.key
+*.img
+!prebuilt/dtbo.img
+dump/
