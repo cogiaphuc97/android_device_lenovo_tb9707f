@@ -100,8 +100,8 @@ running `extract-files.py`.
 
 A few LineageOS projects need local fixes (missing includes, `vendor_available`
 for libraries the stock blobs link against, recovery on the split DSI panel,
-a framework NPE, Bluetooth SBC XQ and dual SBC offload, the face unlock
-service). Apply them once after `repo sync`:
+a framework NPE, Bluetooth SBC XQ and dual SBC offload). Undo them with
+`patches/reset.sh` before every `repo sync`, and apply them again after it:
 
 ```bash
 device/lenovo/tb9707f/patches/apply.sh
@@ -126,12 +126,14 @@ Google apps are part of every build; face unlock is optional.
   `vendor/gms` tablet set (Pixel Launcher, SystemUI and Settings). Photos
   and ARCore are turned off in `lineage_tb9707f.mk`, and the
   `RemovePackages` module drops 15 apps a Wi-Fi tablet does not need.
-- Face unlock: add ParanoidSense. It uses the front camera and is a weak
-  (Class 2) biometric, so it cannot authorize payments. The fork captures
-  frames with Camera2; the stock Camera1 path gets no frames from this CamX
-  HAL.
+- Face unlock: off by default. The Evolution X FaceUnlock app uses Camera1,
+  which gets no frames from this CamX HAL. To use ParanoidSense (front
+  camera, weak Class 2 biometric, cannot authorize payments), replace the
+  Evolution X project with the Nioctris fork, which captures with Camera2,
+  and set `TB9707F_FACE_SENSE := true` in `lineage_tb9707f.mk`:
 
 ```xml
+<remove-project name="packages_apps_FaceUnlock" />
 <project path="packages/apps/FaceUnlock" name="android_packages_apps_FaceUnlock" remote="nioctris" revision="17-tb9707f" clone-depth="1" />
 ```
 
@@ -194,7 +196,7 @@ Known issues:
 ## Tools
 
 `patches/build_soong.patch` only limits soong's memory use (GOMEMLIMIT
-22 GiB); skip it on hosts with plenty of RAM.
+14 GiB, for a 24 GB WSL2 host); skip it on hosts with plenty of RAM.
 
 `tools/copy-partitions/` is the source of the copy-partitions zip (step 2
 of the installation): zip `META-INF` and sign it with the release key
