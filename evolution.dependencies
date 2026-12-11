@@ -1,0 +1,14 @@
+[
+  {
+    "repository": "cogiaphuc97/android_kernel_lenovo_sm8250",
+    "target_path": "kernel/lenovo/sm8250",
+    "remote": "github",
+    "branch": "cnb"
+  },
+  {
+    "repository": "cogiaphuc97/proprietary_vendor_lenovo_tb9707f",
+    "target_path": "vendor/lenovo/tb9707f",
+    "remote": "github",
+    "branch": "cnb"
+  }
+]
