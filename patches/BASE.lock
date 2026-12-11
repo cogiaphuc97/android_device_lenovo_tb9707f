@@ -1,0 +1,18 @@
+# Evolution X cnb HEADs the patches in this directory were checked against (2026-12-11).
+# Regenerate after a sync: for p in <apply.sh projects>; do echo "$p $(git -C $p rev-parse HEAD)"; done
+bootable/recovery 7b91de6e4ca09f1be596a69f45a51764b0a56e45
+build/soong a4dae383dc2e03536f7185306124961d6feaf173
+external/XMP-Toolkit-SDK 45acb237cd13c19708f963247c732250cd43a4a5
+external/google-highway 94b90ab8cb9df9b3719a64751ea2fcb62caa3391
+external/skia 508606366e71a3daa933a4e08bc49b84e387ec18
+frameworks/base 6d2ae1f9cd7790cd6739b0a163aebf4800612b86
+frameworks/native 5d6e2e26fc505738bb72e3d82808d7a93d8ac792
+hardware/interfaces c626eb9ba04891cb0f7248251b84bd7fbd4afcf2
+hardware/qcom-caf/sm8250/audio 851202ac2403f83dac49857be1f9f4cefe391e32
+hardware/qcom-caf/wlan fdffc7b6c9bf385f529182f61be3fa46c5304731
+kernel/configs 23c046e2d6d78d20bb4195d8fa73218018e2b7c0
+packages/modules/Bluetooth 05da8e2989d530ad5b0969961ff4f3cbfcca1ca6
+system/vold 67ac28ade76c57d4d0d34e3bac448e8dfd9b9ec9
+vendor/qcom/opensource/data-ipa-cfg-mgr-legacy-um 897e6561f4c16cc1ab0bf397e6c0a657a1ed6231
+vendor/qcom/opensource/display 74a5c56b6229dbe518b43cf781e4c52e1a5ecb71
+vendor/qcom/opensource/vibrator 353294439bf669b057c08c5fec22f743ba80678a
