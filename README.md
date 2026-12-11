@@ -53,8 +53,8 @@ First installation:
    ```
 
    The recovery checks the zip signature against the build's key.
-5. Optional: Google apps. Before the first boot, sideload MindTheGapps
-   for Android 17 (arm64) the same way, and let the recovery reboot it.
+5. Google apps are built in (Evolution X Pixel set), so there is nothing
+   extra to sideload.
 6. Reboot system. The first boot takes a few minutes.
 
 Updates: the built-in Updater installs new builds over the air (to the other
@@ -118,20 +118,20 @@ kept outside the repositories: build `m target-files-package otatools`, then
 `META/apexkeys.txt`). `daxService` is signed with the platform key, so it is
 re-signed with the rest.
 
-### Optional: Google apps and face unlock
+### Google apps and face unlock
 
-Neither is part of a default build.
+Google apps are part of every build; face unlock is optional.
 
-- Google apps: add MindTheGapps and build with `WITH_GMS=true`
-  (the blobs are in Git LFS, run `git lfs pull` in `vendor/gapps`).
+- Google apps: Evolution X builds with `WITH_GMS=true` and its
+  `vendor/gms` tablet set (Pixel Launcher, SystemUI and Settings). Photos
+  and ARCore are turned off in `lineage_tb9707f.mk`, and the
+  `RemovePackages` module drops 15 apps a Wi-Fi tablet does not need.
 - Face unlock: add ParanoidSense. It uses the front camera and is a weak
   (Class 2) biometric, so it cannot authorize payments. The fork captures
   frames with Camera2; the stock Camera1 path gets no frames from this CamX
   HAL.
 
 ```xml
-<remote name="mtg" fetch="https://gitlab.com/MindTheGapps" />
-<project path="vendor/gapps" name="vendor_gapps" remote="mtg" revision="cinnamonbun" clone-depth="1" />
 <project path="packages/apps/FaceUnlock" name="android_packages_apps_FaceUnlock" remote="nioctris" revision="17-tb9707f" clone-depth="1" />
 ```
 
