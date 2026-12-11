@@ -9,8 +9,8 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 
 # Evolution X. vendor/lineage and vendor/gms read these with ?=, so they
-# must be set here in the product makefile, not in device.mk, which is
-# loaded only after the common config.
+# are set here in the top product makefile, which is evaluated in full
+# before any inherited makefile.
 # FaceUnlock uses Camera1, which gets no frames from this camera HAL.
 TARGET_FACE_UNLOCK_SUPPORTED := false
 TARGET_SUPPORTS_QUICK_TAP := false
@@ -39,4 +39,4 @@ PRODUCT_SHIPPING_API_LEVEL := 30
 PRODUCT_GMS_CLIENTID_BASE := android-lenovo
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildFingerprint=Lenovo/TB-9707F_PRC/TB-9707F:13/TKQ1.221013.002/15.0.342_231018:user/release-keys
+    BuildFingerprint=Lenovo/TB-9707F_PRC/TB-9707F:13/TKQ1.221013.002/15.0.418_240116:user/release-keys

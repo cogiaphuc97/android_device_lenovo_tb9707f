@@ -81,8 +81,7 @@ TARGET_KERNEL_CONFIG := \
     vendor/kona-perf_defconfig \
     vendor/lenovo/tb9707f.config
 TARGET_KERNEL_CLANG_COMPILE := true
-TARGET_KERNEL_CLANG_VERSION := r450784d
-TARGET_KERNEL_NO_GCC := true
+TARGET_KERNEL_CLANG_VERSION := r563880c
 
 # Partitions
 BOARD_FLASH_BLOCK_SIZE := 262144 # (BOARD_KERNEL_PAGESIZE * 64)
@@ -141,7 +140,7 @@ TARGET_RELEASETOOLS_EXTENSIONS ?= $(DEVICE_PATH)
 ENABLE_VENDOR_RIL_SERVICE := false
 
 # Security patch level (stock vendor SPL)
-VENDOR_SECURITY_PATCH := 2023-06-01
+VENDOR_SECURITY_PATCH := 2023-11-01
 
 # Sepolicy
 include device/lineage/sepolicy/libion/sepolicy.mk
