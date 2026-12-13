@@ -11,6 +11,7 @@ hardware/interfaces c626eb9ba04891cb0f7248251b84bd7fbd4afcf2
 hardware/qcom-caf/sm8250/audio 851202ac2403f83dac49857be1f9f4cefe391e32
 hardware/qcom-caf/wlan fdffc7b6c9bf385f529182f61be3fa46c5304731
 kernel/configs 23c046e2d6d78d20bb4195d8fa73218018e2b7c0
+packages/apps/Aperture 4114d9387aae5509534bee29776edbc934c64c24
 packages/modules/Bluetooth 05da8e2989d530ad5b0969961ff4f3cbfcca1ca6
 system/vold 67ac28ade76c57d4d0d34e3bac448e8dfd9b9ec9
 vendor/qcom/opensource/data-ipa-cfg-mgr-legacy-um 897e6561f4c16cc1ab0bf397e6c0a657a1ed6231
