@@ -1,4 +1,4 @@
-# LineageOS device tree for the Lenovo Legion Y700 2022 (TB-9707F)
+# Evolution X / LineageOS device tree for the Lenovo Legion Y700 2022 (TB-9707F)
 
 | | |
 |---|---|
@@ -9,61 +9,74 @@
 | Wi-Fi / BT | QCA6390 |
 | Shipped with | ZUI 15 (Android 13, vendor Android 11) |
 
-Target: `lineage_tb9707f`, LineageOS 24.0.
+Target: `lineage_tb9707f` on Evolution X 17 (`cnb` branch), which is based on
+LineageOS 24.0. The upstream LineageOS tree is
+[Nioctris/android_device_lenovo_tb9707f](https://github.com/Nioctris/android_device_lenovo_tb9707f)
+(`lineage-24.0`); `cnb` carries the Evolution X changes on top of it.
 
 ## Installation
 
-Unofficial builds are signed with their own keys. A release contains the
-signed zip, `copy-partitions-tb9707f-signed.zip` and four images: `boot.img`,
-`dtbo.img`, `vbmeta.img` and `recovery.img` (check them against
-`SHA256SUMS`).
+Builds are signed with their own keys. Install from fastbootd: the recovery
+cannot format data yet (see Known issues).
 
 Before you start:
 
-- An unlocked bootloader.
-- Stock ZUI 15.0.342 on the tablet. LineageOS uses the stock modem, DSP and
-  bootloader firmware, which are not part of the zip.
+- An unlocked bootloader (`fastboot flashing unlock` wipes the tablet).
+- Stock ZUI 15.0.418 on the active slot. The ROM uses the stock modem, DSP
+  and bootloader firmware, and its vendor blobs come from 418.
 - Installing wipes the tablet. Back up everything first.
-- You need `adb` and `fastboot` (Android platform tools) on a computer.
+- `adb` and `fastboot` (Android platform tools) on a computer.
+- The images of a build: `boot`, `dtbo`, `recovery`, `vbmeta`,
+  `vbmeta_system`, `odm`, `product`, `system`, `system_ext` and `vendor`
+  (`IMAGES/` of the signed target files).
 
 First installation:
 
-1. Reboot to the bootloader (Volume down + Power) and flash the images:
+1. Flash the ROM recovery to the active slot from the bootloader
+   (Volume down + Power); it carries the fastbootd used below. The Lenovo
+   bootloader has no `fastboot boot`. Then boot back to stock, enable USB
+   debugging, and enter fastbootd with adb:
+
+   ```bash
+   fastboot getvar current-slot
+   fastboot flash recovery recovery.img
+   fastboot reboot
+   # once stock has booted, with USB debugging on:
+   adb reboot fastboot
+   ```
+
+   fastbootd shows a black screen with the backlight on;
+   `fastboot getvar is-userspace` answers `yes` when it is ready.
+
+2. In fastbootd, flash the images, then wipe data. If a virtual A/B snapshot
+   is left over from a stock OTA, delete it first
+   (`fastboot delete-logical-partition system_<slot>-cow`).
 
    ```bash
    fastboot flash boot boot.img
    fastboot flash dtbo dtbo.img
    fastboot flash vbmeta vbmeta.img
-   fastboot flash recovery recovery.img
-   fastboot reboot recovery
+   fastboot flash vbmeta_system vbmeta_system.img
+   for p in odm product system system_ext vendor; do fastboot flash $p $p.img; done
+   fastboot erase userdata
+   fastboot erase metadata
+   fastboot reboot
    ```
 
-2. Make both A/B slots run the same stock firmware (modem, DSP, bootloader
-   and the rest; the LineageOS zip doesn't carry them): Apply update >
-   Apply from ADB, then on the computer
-   `adb sideload copy-partitions-tb9707f-signed.zip`. It copies the firmware
-   of the active slot to the other one and checks the copy. Then Advanced >
-   Reboot to recovery.
-3. In LineageOS Recovery: Factory reset > Format data / factory reset.
-   The stock data and encryption can't be kept.
-4. Apply update > Apply from ADB, then on the computer:
+   The first boot formats `/data` and `/metadata` and takes a few minutes.
+   Google apps are built in (Evolution X Pixel set).
 
-   ```bash
-   adb sideload lineage-24.0-YYYYMMDD-UNOFFICIAL-tb9707f-signed.zip
-   ```
+3. Optional root: patch `boot.img` with the Magisk app on the tablet, then
+   flash the patched image to `boot` from fastbootd. Keep the unpatched
+   image to undo it.
 
-   The recovery checks the zip signature against the build's key.
-5. Google apps are built in (Evolution X Pixel set), so there is nothing
-   extra to sideload.
-6. Reboot system. The first boot takes a few minutes.
+Updates: flash the new images the same way from fastbootd, without the two
+`erase` commands; data is kept. A build signed with other keys needs a data
+wipe.
 
-Updates: the built-in Updater installs new builds over the air (to the other
-A/B slot, keeping your data), or sideload the next zip from the recovery.
-A build signed with other keys (an official or another unofficial build)
-needs a data wipe.
-
-Going back to stock: flash the stock ZUI 15.0.342 package with the Lenovo
-tools (or QFIL) and relock the bootloader only after that.
+Going back to stock: flash the stock ZUI 15.0.418 package with the Lenovo
+tools (or QFIL). Relock the bootloader only after stock is fully back;
+relocking with a custom build on it bricks the tablet.
 
 Notes:
 
@@ -78,59 +91,71 @@ Notes:
 ## Sources
 
 ```xml
-<!-- .repo/local_manifests/tb9707f.xml -->
+<!-- .repo/local_manifests/tb9707f.xml, on top of the Evolution X cnb manifest -->
 <manifest>
+  <remote name="mine" fetch="https://github.com/cogiaphuc97" />
+  <project path="device/lenovo/tb9707f" name="android_device_lenovo_tb9707f" remote="mine" revision="cnb" />
+  <project path="kernel/lenovo/sm8250" name="android_kernel_lenovo_sm8250" remote="mine" revision="cnb" />
+  <project path="vendor/lenovo/tb9707f" name="proprietary_vendor_lenovo_tb9707f" remote="mine" revision="cnb" />
+  <!-- Face unlock: the Camera2 fork of FaceUnlock (see below) -->
   <remote name="nioctris" fetch="https://github.com/Nioctris" />
-  <project path="device/lenovo/tb9707f" name="android_device_lenovo_tb9707f" remote="nioctris" revision="lineage-24.0" />
-  <project path="vendor/lenovo/tb9707f" name="proprietary_vendor_lenovo_tb9707f" remote="nioctris" revision="lineage-24.0" />
-  <project path="kernel/lenovo/sm8250" name="android_kernel_lenovo_sm8250" remote="nioctris" revision="lineage-24.0-tb9707f" />
+  <remove-project name="packages_apps_FaceUnlock" />
+  <project path="packages/apps/FaceUnlock" name="android_packages_apps_FaceUnlock" remote="nioctris" revision="17-tb9707f" clone-depth="1" />
 </manifest>
 ```
 
+The three `cnb` repositories are private forks of the Nioctris
+`lineage-24.0` repositories. The vendor repository must stay private.
+
 The kernel is a fork of
 [Sparxikle/android_kernel_lenovo_sm8250](https://github.com/Sparxikle/android_kernel_lenovo_sm8250)
-(`vendor/kona-perf_defconfig` + `vendor/lenovo/tb9707f.config`, Clang r450784d).
+(`vendor/kona-perf_defconfig` + `vendor/lenovo/tb9707f.config`), built with
+Clang r563880c; see `docs/kernel-toolchain.md`.
 
-Proprietary files come from
-[proprietary_vendor_lenovo_tb9707f](https://github.com/Nioctris/proprietary_vendor_lenovo_tb9707f)
-(ZUI 15.0.342). Some Dolby blobs there are not stock, see its README before
-running `extract-files.py`.
+Proprietary files come from ZUI 15.0.418 (`docs/blob-diff-342-418.md`).
+The Dolby DAX set and 4 kernel modules are pinned, not taken from stock;
+see the vendor README before running `extract-files.py`.
 
 ## Build
 
-A few LineageOS projects need local fixes (missing includes, `vendor_available`
+A few projects need local fixes (missing includes, `vendor_available`
 for libraries the stock blobs link against, recovery on the split DSI panel,
-a framework NPE, Bluetooth SBC XQ and dual SBC offload). Undo them with
-`patches/reset.sh` before every `repo sync`, and apply them again after it:
+a framework NPE, Bluetooth SBC XQ and dual SBC offload, the Aperture video
+preview). Undo them with `patches/reset.sh` before every `repo sync`, and
+apply them again after it. `patches/BASE.lock` lists the project HEADs they
+were checked against.
 
 ```bash
+device/lenovo/tb9707f/patches/reset.sh
+repo sync
 device/lenovo/tb9707f/patches/apply.sh
 source build/envsetup.sh
-lunch lineage_tb9707f cp2a userdebug
-m bacon
+lunch lineage_tb9707f-cp2a-userdebug
+m evolution
 ```
 
-`cp2a` is the LineageOS 24.0 release configuration (stable flags, the
-current security patch level). Release builds are signed with private keys
-kept outside the repositories: build `m target-files-package otatools`, then
-`sign_target_files_apks -o -d <keys> ...` and `ota_from_target_files -k
-<keys>/releasekey ...` (each APEX needs its own key, see
-`META/apexkeys.txt`). `daxService` is signed with the platform key, so it is
-re-signed with the rest.
+`cp2a` is the release configuration (stable flags, the current security
+patch level). Builds are signed with private keys kept outside the
+repositories: build `m target-files-package otatools`, then
+`sign_target_files_apks -o -d <keys> ...` (each APEX needs its own key, see
+`META/apexkeys.txt`), `ota_from_target_files -k <keys>/releasekey ...` and
+`img_from_target_files` for the fastboot images. `daxService` is signed with
+the platform key, so it is re-signed with the rest.
 
 ### Google apps and face unlock
 
-Google apps are part of every build; face unlock is optional.
+Google apps are part of every build. Face unlock is on in this branch.
 
 - Google apps: Evolution X builds with `WITH_GMS=true` and its
   `vendor/gms` tablet set (Pixel Launcher, SystemUI and Settings). Photos
   and ARCore are turned off in `lineage_tb9707f.mk`, and the
   `RemovePackages` module drops 15 apps a Wi-Fi tablet does not need.
-- Face unlock: off by default. The Evolution X FaceUnlock app uses Camera1,
-  which gets no frames from this CamX HAL. To use ParanoidSense (front
-  camera, weak Class 2 biometric, cannot authorize payments), replace the
-  Evolution X project with the Nioctris fork, which captures with Camera2,
-  and set `TB9707F_FACE_SENSE := true` in `lineage_tb9707f.mk`:
+- Gallery: Glimpse, since Google Photos is not built in.
+- Face unlock: ParanoidSense (front camera, weak Class 2 biometric, cannot
+  authorize payments). The Evolution X FaceUnlock app uses Camera1, which
+  gets no frames from this CamX HAL, so the manifest replaces it with the
+  Nioctris fork, which captures with Camera2. `TB9707F_FACE_SENSE := true`
+  in `lineage_tb9707f.mk` turns it on; without the fork, set it to false:
 
 ```xml
 <remove-project name="packages_apps_FaceUnlock" />
@@ -142,13 +167,15 @@ Google apps are part of every build; face unlock is optional.
 - Stock ABL, boot image header v2, no `vendor_boot` / `init_boot`.
 - A/B, dynamic partitions in the stock `super` (`system`, `system_ext`,
   `product`, `vendor`, `odm`).
-- The ABL-selected dtbo is the stock ZUI one (`prebuilt/dtbo.img`).
+- The ABL-selected dtbo is the stock ZUI 418 one with a 30 Hz panel mode
+  added (`prebuilt/dtbo.img`, `docs/dtbo-overlay-check.md`).
 - The precompiled SELinux policy lives in `odm`: flash `odm` together with
   `vendor` after sepolicy changes.
 
 ## Status
 
-Working:
+Working (tested on 2026-12-13, see `docs/test-matrix-2026-12-13.md`; items
+listed there as deferred are not tested on this build yet):
 
 - Display 60/120 Hz and adaptive refresh (down to 30 Hz on static content),
   brightness and auto-brightness, LiveDisplay picture adjustment and color
@@ -158,7 +185,7 @@ Working:
   accelerometer, gyro, compass, light, proximity), dual haptic motors
 - Speakers (CS35L45, stock gain and speaker protection), built-in
   microphones, 3.5 mm headset with microphone, Dolby Atmos
-- Rear camera (photo, video), front camera, optional face unlock
+- Rear camera (photo, video), front camera, face unlock
 - Charging, charging limit, bypass charging, deep sleep; the battery level
   comes from the pack's BQ27541 gauge, as on stock
 - Side switch (see Legion Extras below)
@@ -184,14 +211,23 @@ Legion Extras (LenovoParts; launcher app, also in Settings and quick settings):
   mode (performance, Do not disturb, 120 Hz, overlay, bypass charging),
   microphone off or rotation lock; switching back restores the previous state
 
+Performance matches stock: Geekbench 7 CPU and OpenCL scores are within
+3% of the stock median (`docs/tuning-diff.md`). The CPU and GPU are only
+throttled at 95 °C; the stock thermal-engine steps them down from 74 °C.
+
 Known issues:
 
-- USB-PD fast charging (PPS through the SMB1396 charge pumps) is being
-  tuned: the pumps can trip their input current limit at full current.
+- USB-PD fast charging (PPS through the SMB1396 charge pumps) is not fixed:
+  the pumps can trip their input current limit at full current. The dtbo
+  and the `hvdcp_opti` daemon are ruled out; the kernel current limit is
+  next. This blocks a release.
+- Recovery: the screen stays black, and Format data crashes. Install and
+  update from fastbootd instead.
 - Display output over USB-C: the monitor is detected and works, but DP AUX
   only comes up on some plug-ins (the stock ROM is more reliable).
-- Pen pressure/axis scale for WGP pens is not calibrated yet.
+- WGP pens: pen pressure and the axis scale are not calibrated yet.
 - Headset button thresholds need calibration.
+- Builds are `userdebug`; a release needs a `user` build.
 
 ## Tools
 
