@@ -23,7 +23,7 @@ Evidence logs are kept off-repo in `$SAFE/log/us017/` (file names given in the n
 | AC-15 Dolby | PARTIAL: HAL live, toggle and EQ audibly change the sound; 5-min dropout run deferred |
 | AC-16 side switch and perf profiles | PARTIAL: switch events and actions pass; performance profile applies; powersave cap check deferred |
 | AC-18 performance (CPU) | PASS: Geekbench 7 ROM single 1168 / multi 3412 vs stock median 1138 / 3356.5 (1.026x / 1.017x) |
-| AC-18 performance (GPU) | PENDING: Geekbench 7 Android has OpenCL only, no Vulkan; OpenCL run and stock median not compared yet |
+| AC-18 performance (GPU) | PASS: Geekbench 7 Android has OpenCL only, no Vulkan; ROM OpenCL 2035 vs stock median 2042 (0.997x), see `docs/tuning-diff.md` |
 | AC-20 24-item checklist | 11 PASS, 1 PARTIAL, 12 DEFERRED, 0 FAIL |
 | AC-21 Widevine | PARTIAL: L1 on the ROM; system ID and L1 test stream deferred |
 | AC-22 root | PASS |
@@ -74,7 +74,7 @@ Note: there is no "Dolby Atmos" indicator anywhere in the UI while it is on. Thi
 
 | Item | Result | Evidence |
 |---|---|---|
-| Switch events | PASS | `game_mode_switcher` sends KEY_F13 / KEY_F14 (`us017/sideswitch.txt`). |
+| Switch events | PASS | `game_mode_switcher` sends KEY_F13 / KEY_F14 (`us017/us017/sideswitch.txt`). |
 | Mapped action | PASS | User: side switch works. |
 | Performance profile | PASS | With `performance`: policy7 min 1190400 kHz (default lower), GPU `min_pwrlevel` 4, as in `powerhint.json` PROFILE_PERFORMANCE (`ac16-perf2.txt`). |
 | Powersave profile | DEFERRED | Must be set from Legion Extras or the tile: the app applies it through the power HAL. Setting the value with `settings put` alone does not apply it, so the earlier read in `ac16-perf.txt` showed no cap. Expected caps: policy0 1516800, policy4 1766400, policy7 1862400 kHz. |
