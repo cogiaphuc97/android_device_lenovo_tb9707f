@@ -86,5 +86,5 @@ way. To restore stock behaviour, ship the stock file as
 | Check | Result |
 |---|---|
 | Geekbench 7 CPU, balanced profile | ROM 1168 single / 3412 multi vs stock median 1138 / 3356.5 (Geekbench Browser, 8 Legion Y700 results) = 1.026x / 1.017x. PASS (≥ 0.90x). |
-| Geekbench 7 GPU | Geekbench 7 on Android has no Vulkan test, only OpenCL. The OpenCL comparison is not run yet. |
+| Geekbench 7 GPU (OpenCL) | Geekbench 7 on Android has no Vulkan test, so OpenCL replaces it. ROM 2035 vs stock median 2042 (Geekbench Browser, 9 Legion Y700 results, 2017-2064; one spoofed SM7475 result with score 1 excluded) = 0.997x. PASS (≥ 0.90x). |
 | Idle drain | Stock drain run dropped by the user (2026-12-12), so there is no stock reference. |
