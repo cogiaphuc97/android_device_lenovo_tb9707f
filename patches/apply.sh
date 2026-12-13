@@ -24,6 +24,7 @@ projects=(
 	vendor/qcom/opensource/data-ipa-cfg-mgr-legacy-um
 	vendor/qcom/opensource/display
 	vendor/qcom/opensource/vibrator
+	vendor/pixel-style
 )
 
 for project in "${projects[@]}"; do

@@ -50,6 +50,8 @@ BOARD_USES_ALSA_AUDIO := true
 
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := kona
+# fastboot update checks android-info.txt against getvar product (tb9707f).
+TARGET_BOARD_INFO_FILE := $(DEVICE_PATH)/board-info.txt
 TARGET_NO_BOOTLOADER := true
 
 # Display

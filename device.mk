@@ -356,6 +356,11 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/android.hardware.biometrics.face.xml
 endif
 
+# Gallery. vendor/lineage adds Glimpse only without GMS, and Google Photos
+# is off (TARGET_INCLUDE_PHOTOS), so add it here.
+PRODUCT_PACKAGES += \
+    Glimpse
+
 # Debloat
 PRODUCT_PACKAGES += \
     RemovePackages

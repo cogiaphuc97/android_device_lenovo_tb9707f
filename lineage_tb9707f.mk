@@ -11,8 +11,15 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 # Evolution X. vendor/lineage and vendor/gms read these with ?=, so they
 # are set here in the top product makefile, which is evaluated in full
 # before any inherited makefile.
-# FaceUnlock uses Camera1, which gets no frames from this camera HAL.
+# Evolution X's FaceUnlock uses Camera1, which gets no frames from this
+# camera HAL. Face unlock comes from ParanoidSense instead, built from the
+# Nioctris Camera2 fork of packages/apps/FaceUnlock (README, local manifest).
 TARGET_FACE_UNLOCK_SUPPORTED := false
+TB9707F_FACE_SENSE := true
+# vendor/pixel-style picks the setup wizard orientation from
+# PRODUCT_CHARACTERISTICS, which an inherited makefile cannot see; this
+# global copy keeps the setup wizard free to rotate (patches/).
+TARGET_PIXEL_STYLE_CHARACTERISTICS := tablet
 TARGET_SUPPORTS_QUICK_TAP := false
 # Google apps: the Evolution X Pixel set, without Photos and ARCore.
 TARGET_INCLUDE_PHOTOS := false
