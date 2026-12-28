@@ -104,8 +104,9 @@ Notes:
 </manifest>
 ```
 
-The three `cnb` repositories are private forks of the Nioctris
-`lineage-24.0` repositories. The vendor repository must stay private.
+The `cnb` device and kernel repositories are based on the Nioctris
+`lineage-24.0` repositories. The vendor repository with Lenovo's files is
+private; extract the files from your own tablet or stock firmware instead.
 
 The kernel is a fork of
 [Sparxikle/android_kernel_lenovo_sm8250](https://github.com/Sparxikle/android_kernel_lenovo_sm8250)
