@@ -73,10 +73,10 @@ index f4b4416027..2a8f5a4fbf 100644
    sampleRate = p_a2dp_aac_caps->sampleRate & peer_info_cie.sampleRate;
    if (sampleRate & A2DP_AAC_SAMPLING_FREQ_44100) {
 diff --git a/system/stack/a2dp/a2dp_sbc.cc b/system/stack/a2dp/a2dp_sbc.cc
-index 9c841acdea..b69aeb2aa0 100644
+index f7d9ffff5c..26822ae0f9 100644
 --- a/system/stack/a2dp/a2dp_sbc.cc
 +++ b/system/stack/a2dp/a2dp_sbc.cc
-@@ -40,6 +40,7 @@
+@@ -42,6 +42,7 @@
  #include "gd/common/utils.h"
  #include "hardware/bt_av.h"
  #include "internal_include/bt_trace.h"
@@ -84,14 +84,14 @@ index 9c841acdea..b69aeb2aa0 100644
  #include "stack/include/a2dp_api.h"
  #include "stack/include/a2dp_codec_api.h"
  #include "stack/include/a2dp_constants.h"
-@@ -65,10 +66,12 @@ typedef struct {
+@@ -67,10 +68,12 @@ typedef struct {
    btav_a2dp_codec_bits_per_sample_t bits_per_sample;
  } tA2DP_SBC_CIE;
  
 -/* SBC Source codec capabilities */
 +/* SBC Source codec capabilities. Dual channel is only preferred when SBC XQ
 + * is enabled (see a2dp_sbc_xq_enabled()); joint stereo stays the default. */
- static const tA2DP_SBC_CIE a2dp_sbc_source_caps = {
+ static const tA2DP_SBC_CIE a2dp_sbc_base_caps = {
 -        (A2DP_SBC_IE_SAMP_FREQ_44),                         /* samp_freq */
 -        (A2DP_SBC_IE_CH_MD_MONO | A2DP_SBC_IE_CH_MD_JOINT), /* ch_mode */
 +        (A2DP_SBC_IE_SAMP_FREQ_44), /* samp_freq */
@@ -100,7 +100,26 @@ index 9c841acdea..b69aeb2aa0 100644
          (A2DP_SBC_IE_BLOCKS_16 | A2DP_SBC_IE_BLOCKS_12 | A2DP_SBC_IE_BLOCKS_8 |
           A2DP_SBC_IE_BLOCKS_4),            /* block_len */
          A2DP_SBC_IE_SUBBAND_8,             /* num_subbands */
-@@ -927,6 +930,29 @@ static bool select_audio_bits_per_sample(const btav_a2dp_codec_config_t* p_codec
+@@ -80,18 +83,12 @@ static const tA2DP_SBC_CIE a2dp_sbc_base_caps = {
+         BTAV_A2DP_CODEC_BITS_PER_SAMPLE_16 /* bits_per_sample */
+ };
+ 
+-// Dual Channel at bitpool 38 gives 452025 b/s at 44.1 kHz.
+-static constexpr uint8_t kSbcXqMinBitpool = 38;
+-
+ static tA2DP_SBC_CIE get_sbc_source_caps(
+         audio::a2dp::SbcOffloadCapabilities offload = audio::a2dp::get_sbc_offload_capabilities()) {
+   auto caps = a2dp_sbc_base_caps;
+   if (offload.supports_48khz) {
+     caps.samp_freq |= A2DP_SBC_IE_SAMP_FREQ_48;
+   }
+-  if (offload.dual_max_bitpool >= kSbcXqMinBitpool) {
+-    caps.ch_mode |= A2DP_SBC_IE_CH_MD_DUAL;
+-  }
+   return caps;
+ }
+ 
+@@ -945,6 +942,29 @@ static bool select_audio_bits_per_sample(const btav_a2dp_codec_config_t* p_codec
    return false;
  }
  
@@ -130,7 +149,7 @@ index 9c841acdea..b69aeb2aa0 100644
  //
  // Selects the best channel mode from |ch_mode|.
  // The result is stored in |p_result| and |p_codec_config|.
-@@ -934,18 +960,9 @@ static bool select_audio_bits_per_sample(const btav_a2dp_codec_config_t* p_codec
+@@ -952,18 +972,9 @@ static bool select_audio_bits_per_sample(const btav_a2dp_codec_config_t* p_codec
  //
  static bool select_best_channel_mode(uint8_t ch_mode, tA2DP_SBC_CIE* p_result,
                                       btav_a2dp_codec_config_t* p_codec_config) {
@@ -152,7 +171,7 @@ index 9c841acdea..b69aeb2aa0 100644
      p_codec_config->channel_mode = BTAV_A2DP_CODEC_CHANNEL_MODE_STEREO;
      return true;
    }
-@@ -974,23 +991,15 @@ static bool select_audio_channel_mode(const btav_a2dp_codec_config_t* p_codec_au
+@@ -992,23 +1003,15 @@ static bool select_audio_channel_mode(const btav_a2dp_codec_config_t* p_codec_au
          return true;
        }
        break;
@@ -181,14 +200,45 @@ index 9c841acdea..b69aeb2aa0 100644
      case BTAV_A2DP_CODEC_CHANNEL_MODE_NONE:
        break;
    }
-@@ -1160,23 +1169,14 @@ tA2DP_STATUS A2dpCodecConfigSbcBase::setCodecConfig(const uint8_t* p_peer_codec_
+@@ -1016,26 +1019,6 @@ static bool select_audio_channel_mode(const btav_a2dp_codec_config_t* p_codec_au
+   return false;
+ }
+ 
+-static bool select_sbc_dual(const tA2DP_SBC_CIE& peer, uint8_t dual_max_bitpool,
+-                            bool is_capability, tA2DP_SBC_CIE& result) {
+-  const bool dual = result.ch_mode == A2DP_SBC_IE_CH_MD_DUAL;
+-  if (!dual && (result.ch_mode != A2DP_SBC_IE_CH_MD_JOINT || !is_capability ||
+-                !(peer.ch_mode & A2DP_SBC_IE_CH_MD_DUAL))) {
+-    return true;
+-  }
+-  // With 16 blocks and 8 subbands a Dual Channel frame takes 12 + 4 * bitpool
+-  // bytes. These are the largest pools below the A2DP limit of 512 kbit/s.
+-  const uint8_t limit = result.samp_freq == A2DP_SBC_IE_SAMP_FREQ_48 ? 39 : 43;
+-  const auto pool = std::min({limit, dual_max_bitpool, result.max_bitpool});
+-  if (result.block_len != A2DP_SBC_IE_BLOCKS_16 || result.min_bitpool != A2DP_SBC_IE_MIN_BITPOOL ||
+-      pool < kSbcXqMinBitpool || (is_capability && !(peer.ch_mode & A2DP_SBC_IE_CH_MD_JOINT))) {
+-    return !dual;
+-  }
+-  result.ch_mode = A2DP_SBC_IE_CH_MD_DUAL;
+-  result.max_bitpool = pool;
+-  return true;
+-}
+-
+ tA2DP_STATUS A2dpCodecConfigSbcBase::setCodecConfig(const uint8_t* p_peer_codec_info,
+                                                     bool is_capability,
+                                                     uint8_t* p_result_codec_config) {
+@@ -1204,23 +1187,14 @@ tA2DP_STATUS A2dpCodecConfigSbcBase::setCodecConfig(const uint8_t* p_peer_codec_
          codec_config_.channel_mode = codec_user_config_.channel_mode;
        }
        break;
 -    case BTAV_A2DP_CODEC_CHANNEL_MODE_STEREO:
 -      if (ch_mode & A2DP_SBC_IE_CH_MD_JOINT) {
 -        result_config_cie.ch_mode = A2DP_SBC_IE_CH_MD_JOINT;
--        codec_config_.channel_mode = codec_user_config_.channel_mode;
++    case BTAV_A2DP_CODEC_CHANNEL_MODE_STEREO: {
++      uint8_t stereo = a2dp_sbc_pick_stereo_mode(ch_mode);
++      if (stereo) {
++        result_config_cie.ch_mode = stereo;
+         codec_config_.channel_mode = codec_user_config_.channel_mode;
 -        break;
 -      }
 -      if (ch_mode & A2DP_SBC_IE_CH_MD_STEREO) {
@@ -198,11 +248,7 @@ index 9c841acdea..b69aeb2aa0 100644
 -      }
 -      if (ch_mode & A2DP_SBC_IE_CH_MD_DUAL) {
 -        result_config_cie.ch_mode = A2DP_SBC_IE_CH_MD_DUAL;
-+    case BTAV_A2DP_CODEC_CHANNEL_MODE_STEREO: {
-+      uint8_t stereo = a2dp_sbc_pick_stereo_mode(ch_mode);
-+      if (stereo) {
-+        result_config_cie.ch_mode = stereo;
-         codec_config_.channel_mode = codec_user_config_.channel_mode;
+-        codec_config_.channel_mode = codec_user_config_.channel_mode;
 -        break;
        }
        break;
@@ -210,7 +256,20 @@ index 9c841acdea..b69aeb2aa0 100644
      case BTAV_A2DP_CODEC_CHANNEL_MODE_NONE:
        codec_config_.channel_mode = BTAV_A2DP_CODEC_CHANNEL_MODE_NONE;
        break;
-@@ -1368,6 +1368,11 @@ bool A2dpCodecConfigSbcBase::setPeerCodecCapabilities(const uint8_t* p_peer_code
+@@ -1345,12 +1319,6 @@ tA2DP_STATUS A2dpCodecConfigSbcBase::setCodecConfig(const uint8_t* p_peer_codec_
+     goto fail;
+   }
+ 
+-  if (is_source_ && !select_sbc_dual(peer_info_cie, offload.dual_max_bitpool, is_capability,
+-                                     result_config_cie)) {
+-    status = AVDTP_UNSUPPORTED_CONFIGURATION;
+-    goto fail;
+-  }
+-
+   if (!A2DP_BuildInfoSbc(AVDT_MEDIA_TYPE_AUDIO, &result_config_cie, p_result_codec_config)) {
+     status = AVDTP_UNSUPPORTED_CONFIGURATION;
+     goto fail;
+@@ -1419,6 +1387,11 @@ bool A2dpCodecConfigSbcBase::setPeerCodecCapabilities(const uint8_t* p_peer_code
      goto fail;
    }
  
@@ -223,11 +282,11 @@ index 9c841acdea..b69aeb2aa0 100644
    samp_freq = p_a2dp_sbc_caps->samp_freq & peer_info_cie.samp_freq;
    if (samp_freq & A2DP_SBC_IE_SAMP_FREQ_44) {
 diff --git a/system/stack/a2dp/a2dp_sbc_encoder.cc b/system/stack/a2dp/a2dp_sbc_encoder.cc
-index 1e8bd880b2..5d23281b87 100644
+index 504c3a3031..1c31aa7294 100644
 --- a/system/stack/a2dp/a2dp_sbc_encoder.cc
 +++ b/system/stack/a2dp/a2dp_sbc_encoder.cc
-@@ -28,10 +28,12 @@
- 
+@@ -29,10 +29,12 @@
+ #include <algorithm>
  #include <cinttypes>
  #include <cstdint>
 +#include <string>
@@ -239,7 +298,7 @@ index 1e8bd880b2..5d23281b87 100644
  #include "stack/include/a2dp_api.h"
  #include "stack/include/a2dp_codec_api.h"
  #include "stack/include/a2dp_sbc.h"
-@@ -47,6 +49,12 @@
+@@ -48,6 +50,12 @@
  
  /* High quality quality setting @ 44.1 khz */
  #define A2DP_SBC_DEFAULT_BITRATE 328
@@ -252,7 +311,7 @@ index 1e8bd880b2..5d23281b87 100644
  
  #define A2DP_SBC_NON_EDR_MAX_RATE 229
  
-@@ -117,7 +125,7 @@ static void a2dp_sbc_get_num_frame_iteration(uint8_t* num_of_iterations, uint8_t
+@@ -118,7 +126,7 @@ static void a2dp_sbc_get_num_frame_iteration(uint8_t* num_of_iterations, uint8_t
                                               uint64_t timestamp_us);
  static uint16_t adjust_effective_mtu(const tA2DP_ENCODER_INIT_PEER_PARAMS& peer_params);
  static uint8_t calculate_max_frames_per_packet(void);
@@ -261,17 +320,25 @@ index 1e8bd880b2..5d23281b87 100644
  static uint32_t a2dp_sbc_frame_length(void);
  
  void a2dp_sbc_encoder_init(const tA2DP_ENCODER_INIT_PEER_PARAMS* p_peer_params,
-@@ -216,7 +224,8 @@ static void a2dp_sbc_encoder_update(A2dpCodecConfig* a2dp_codec_config, bool* p_
- 
+@@ -226,11 +234,14 @@ static void a2dp_sbc_encoder_update(A2dpCodecConfig* a2dp_codec_config, bool* p_
    // Set the initial target bit rate
    const tA2DP_ENCODER_INIT_PEER_PARAMS& peer_params = a2dp_sbc_encoder_cb.peer_params;
+   a2dp_sbc_encoder_cb.TxAaMtuSize = adjust_effective_mtu(peer_params);
 -  p_encoder_params->u16BitRate = a2dp_sbc_source_rate(peer_params.is_peer_edr);
 +  p_encoder_params->u16BitRate =
 +          a2dp_sbc_source_rate(peer_params.is_peer_edr, p_encoder_params->s16ChannelMode);
- 
-   a2dp_sbc_encoder_cb.TxAaMtuSize = adjust_effective_mtu(peer_params);
+   if (p_encoder_params->s16ChannelMode == SBC_DUAL && peer_params.is_peer_edr &&
+       p_encoder_params->s16NumOfBlocks == 16 && p_encoder_params->s16NumOfSubBands == 8) {
+-    p_encoder_params->u16BitRate =
+-            sbc_dual_bitrate(s16SamplingFreq, max_bitpool, a2dp_sbc_encoder_cb.TxAaMtuSize);
++    // What the link and the peer can take caps the bitrate picked by the user.
++    p_encoder_params->u16BitRate = std::min(
++            p_encoder_params->u16BitRate,
++            sbc_dual_bitrate(s16SamplingFreq, max_bitpool, a2dp_sbc_encoder_cb.TxAaMtuSize));
+   }
    log::info("MTU={}, peer_mtu={} min_bitpool={} max_bitpool={}", a2dp_sbc_encoder_cb.TxAaMtuSize,
-@@ -308,6 +317,20 @@ static void a2dp_sbc_encoder_update(A2dpCodecConfig* a2dp_codec_config, bool* p_
+             peer_params.peer_mtu, min_bitpool, max_bitpool);
+@@ -321,6 +332,20 @@ static void a2dp_sbc_encoder_update(A2dpCodecConfig* a2dp_codec_config, bool* p_
  
    /* Finally update the bitpool in the encoder structure */
    p_encoder_params->s16BitPool = s16BitPool;
@@ -292,7 +359,7 @@ index 1e8bd880b2..5d23281b87 100644
  
    log::info("final bit rate {}, final bit pool {}", p_encoder_params->u16BitRate,
              p_encoder_params->s16BitPool);
-@@ -753,9 +776,20 @@ static uint8_t calculate_max_frames_per_packet(void) {
+@@ -769,9 +794,20 @@ static uint8_t calculate_max_frames_per_packet(void) {
    return result;
  }
  
@@ -315,17 +382,17 @@ index 1e8bd880b2..5d23281b87 100644
    if (!is_peer_edr) {
      rate = A2DP_SBC_NON_EDR_MAX_RATE;
 diff --git a/system/stack/include/a2dp_sbc.h b/system/stack/include/a2dp_sbc.h
-index 313148c62e..3c803b20b4 100644
+index 313148c62e..c0b5902a5d 100644
 --- a/system/stack/include/a2dp_sbc.h
 +++ b/system/stack/include/a2dp_sbc.h
-@@ -72,6 +72,10 @@ private:
- // NOTE: only codecs that are implemented are considered valid.
- // Returns true if |p_codec_info| contains information about a valid SBC codec,
- // otherwise false.
+@@ -68,6 +68,10 @@ private:
+   bool useRtpHeaderMarkerBit() const override;
+ };
+ 
 +// Returns true if SBC XQ (dual channel, high bitrate) is enabled with the
 +// persist.bluetooth.sbc_xq property.
 +bool a2dp_sbc_xq_enabled();
 +
- bool A2DP_IsCodecValidSbc(const uint8_t* p_codec_info);
- 
- // Checks whether A2DP SBC Sink codec is supported.
+ // Checks whether the codec capabilities contain a valid A2DP SBC Source codec.
+ // NOTE: only codecs that are implemented are considered valid.
+ // Returns true if |p_codec_info| contains information about a valid SBC codec,

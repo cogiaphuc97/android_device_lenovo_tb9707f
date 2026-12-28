@@ -22,7 +22,6 @@ projects=(
 	packages/apps/Aperture
 	packages/modules/Bluetooth
 	system/vold
-	vendor/qcom/opensource/data-ipa-cfg-mgr-legacy-um
 	vendor/qcom/opensource/display
 	vendor/qcom/opensource/vibrator
 	vendor/pixel-style
